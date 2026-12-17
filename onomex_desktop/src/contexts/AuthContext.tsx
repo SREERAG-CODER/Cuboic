@@ -27,7 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const checkAuth = async () => {
     try {
       if (window.ipcRenderer) {
-        const storedAuth = await window.ipcRenderer.invoke('auth:get-token')
+        const storedAuth = await window.ipcRenderer.invoke<{ token?: string; outletId?: string } | null>('auth:get-token')
         if (storedAuth && storedAuth.token) {
           const payloadBase64 = storedAuth.token.split('.')[1]
           if (payloadBase64) {
@@ -36,7 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               userId: decoded.userId,
               role: decoded.role as Role,
               restaurantId: decoded.restaurantId,
-              outletId: storedAuth.outletId
+              outletId: storedAuth.outletId || ''
             })
           }
         } else {
@@ -45,9 +45,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         // Dev fallback using localStorage for persistence
         const token = localStorage.getItem('token')
-        const outletId = localStorage.getItem('outletId')
+        const outletId = localStorage.getItem('outletId') || ''
         
-        if (token && outletId) {
+        if (token) {
           const payloadBase64 = token.split('.')[1]
           if (payloadBase64) {
             const decoded = JSON.parse(atob(payloadBase64))

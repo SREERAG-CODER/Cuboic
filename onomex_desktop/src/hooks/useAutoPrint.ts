@@ -15,25 +15,25 @@ export function useAutoPrint() {
 
     // Helper to get active printer name
     const getTargetPrinter = async (type: 'receipt' | 'kot') => {
-      let explicit = type === 'receipt' 
+      const explicit = type === 'receipt' 
         ? localStorage.getItem('onomex_receipt_printer') 
         : localStorage.getItem('onomex_kot_printer')
       
       const general = localStorage.getItem('onomex_kot_printer') || localStorage.getItem('onomex_receipt_printer')
-      let target = explicit || general
+      const target = explicit || general
 
       // Verify printer actually exists in system or auto-detect
       if (window.ipcRenderer) {
         try {
-          const printers = await window.ipcRenderer.invoke('print:get-printers')
+          const printers = await window.ipcRenderer.invoke<{ name: string; isDefault?: boolean }[]>('print:get-printers')
           if (Array.isArray(printers) && printers.length > 0) {
             // Check if saved target printer exists
-            if (target && printers.some((p: any) => p.name === target)) {
+            if (target && printers.some((p) => p.name === target)) {
               return target
             }
 
             // Find connected thermal/POS printer
-            const posPrinter = printers.find((p: any) => 
+            const posPrinter = printers.find((p) => 
               /pos|kpc|caysn|thermal|receipt/i.test(p.name)
             )
             if (posPrinter) {
@@ -42,7 +42,7 @@ export function useAutoPrint() {
               return posPrinter.name
             }
 
-            const defaultPrinter = printers.find((p: any) => p.isDefault)
+            const defaultPrinter = printers.find((p) => p.isDefault)
             if (defaultPrinter) return defaultPrinter.name
             return printers[0].name
           }
@@ -95,9 +95,10 @@ export function useAutoPrint() {
             }
           }
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('[DEBUG] AutoPrint error:', err)
-        toast.error(`Auto-print failed: ${err.message || err.toString()}`)
+        const msg = err instanceof Error ? err.message : String(err)
+        toast.error(`Auto-print failed: ${msg}`)
       }
     }
 
@@ -114,9 +115,10 @@ export function useAutoPrint() {
           await printKOT(order, printerName, { paperWidth, includeBarcode: true })
           toast.success(`KOT printed with Barcode for Order #${order.id.slice(-8).toUpperCase()}`)
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('KOT Print failed:', err)
-        toast.error(`Print failed: ${err.message}`)
+        const msg = err instanceof Error ? err.message : String(err)
+        toast.error(`Print failed: ${msg}`)
       }
     }
 

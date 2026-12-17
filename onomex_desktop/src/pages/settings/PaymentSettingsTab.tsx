@@ -10,7 +10,7 @@ export default function PaymentSettingsTab() {
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [settings, setSettings] = useState<any>({
+  const [settings, setSettings] = useState({
     acceptCash: true,
     acceptCard: true,
     acceptUPI: true,
@@ -23,7 +23,7 @@ export default function PaymentSettingsTab() {
     apiClient.get(`/settings/restaurant/${restaurantId}`)
       .then(res => {
         if (res.data.settings?.paymentSettings) {
-          setSettings({ ...settings, ...res.data.settings.paymentSettings })
+          setSettings(prev => ({ ...prev, ...res.data.settings.paymentSettings }))
         }
       })
       .catch(() => toast.error('Failed to load payment settings'))
@@ -38,7 +38,7 @@ export default function PaymentSettingsTab() {
         config: { paymentSettings: settings }
       })
       toast.success('Payment settings saved')
-    } catch (error) {
+    } catch {
       toast.error('Failed to save settings')
     } finally {
       setSaving(false)

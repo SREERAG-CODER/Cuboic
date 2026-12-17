@@ -1,13 +1,18 @@
 import { useState, useEffect, useCallback } from 'react';
+import { isAxiosError } from 'axios';
 import { apiClient } from '../api/apiClient';
 import toast from 'react-hot-toast';
 
 export type MutationType = 'UPDATE_STATUS' | 'MARK_PAID_BULK';
 
+export type MutationPayload =
+  | { orderId: string; status: string }
+  | { orderIds: string[]; restaurantId: string };
+
 export interface QueuedMutation {
   id: string;
   type: MutationType;
-  payload: any;
+  payload: MutationPayload;
   version?: number;
   timestamp: number;
 }
@@ -15,20 +20,19 @@ export interface QueuedMutation {
 const QUEUE_KEY = 'onomex_desktop_mutation_queue';
 
 export function useMutationQueue(onSyncSuccess?: () => void) {
-  const [queue, setQueue] = useState<QueuedMutation[]>([]);
+  const [queue, setQueue] = useState<QueuedMutation[]>(() => {
+    const stored = localStorage.getItem(QUEUE_KEY);
+    if (!stored) return [];
+    try {
+      return JSON.parse(stored) as QueuedMutation[];
+    } catch {
+      return [];
+    }
+  });
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
-    const stored = localStorage.getItem(QUEUE_KEY);
-    if (stored) {
-      try {
-        setQueue(JSON.parse(stored));
-      } catch (e) {
-        setQueue([]);
-      }
-    }
-
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
 
@@ -46,7 +50,7 @@ export function useMutationQueue(onSyncSuccess?: () => void) {
   }, [queue]);
 
 
-  const enqueue = useCallback((type: MutationType, payload: any, version?: number) => {
+  const enqueue = useCallback((type: MutationType, payload: MutationPayload, version?: number) => {
     const mutation: QueuedMutation = {
       id: Math.random().toString(36).substring(7),
       type,
@@ -78,7 +82,7 @@ export function useMutationQueue(onSyncSuccess?: () => void) {
     let currentQueue: QueuedMutation[] = [];
     try {
       currentQueue = JSON.parse(stored);
-    } catch (e) { return; }
+    } catch { return; }
 
     if (currentQueue.length === 0) return;
 
@@ -88,12 +92,12 @@ export function useMutationQueue(onSyncSuccess?: () => void) {
 
     for (const m of currentQueue) {
       try {
-        if (m.type === 'UPDATE_STATUS') {
+        if (m.type === 'UPDATE_STATUS' && 'orderId' in m.payload) {
           await apiClient.patch(`/orders/${m.payload.orderId}/status`, {
             status: m.payload.status,
             version: m.version,
           });
-        } else if (m.type === 'MARK_PAID_BULK') {
+        } else if (m.type === 'MARK_PAID_BULK' && 'orderIds' in m.payload) {
           await apiClient.patch('/orders/mark-paid-bulk', {
             orderIds: m.payload.orderIds,
           }, { params: { restaurantId: m.payload.restaurantId } });
@@ -101,12 +105,12 @@ export function useMutationQueue(onSyncSuccess?: () => void) {
 
         setQueue(prev => prev.filter(q => q.id !== m.id));
         successCount++;
-      } catch (e: any) {
-        const status = e.response?.status;
+      } catch (e: unknown) {
+        const status = isAxiosError(e) ? e.response?.status : undefined;
         if (status === 409) {
           setQueue(prev => prev.filter(q => q.id !== m.id));
           conflictCount++;
-        } else if (status >= 400 && status < 500) {
+        } else if (status !== undefined && status >= 400 && status < 500) {
           setQueue(prev => prev.filter(q => q.id !== m.id));
           console.error('Unrecoverable error in queue:', e);
         } else {
@@ -127,9 +131,14 @@ export function useMutationQueue(onSyncSuccess?: () => void) {
   }, [syncing]);
 
   useEffect(() => {
-    if (isOnline) {
-      drain(onSyncSuccess);
-    }
+    if (!isOnline) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) drain(onSyncSuccess);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [isOnline, drain, queue.length, onSyncSuccess]);
 
   return { queue, enqueue, drain, isOnline };

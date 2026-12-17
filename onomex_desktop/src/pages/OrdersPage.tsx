@@ -10,6 +10,7 @@ import { detectOrderFromBarcode } from '../utils/orderDetector'
 import { playScanBeep } from '../utils/scanFeedback'
 import { printKOT, type Order as PrintableOrder } from '../utils/printKOT'
 import { printReceipt } from '../utils/printReceipt'
+import { getErrorMessage } from '../utils/errors'
 import { PosIcon } from '../components/PosIcons'
 
 interface RawOrderItem {
@@ -147,11 +148,11 @@ export default function OrdersPage() {
 
   useEffect(() => {
     loadData()
-    if ((window as any).ipcRenderer?.invoke) {
-      (window as any).ipcRenderer
-        .invoke('print:get-printers')
-        .then((list: any[]) => {
-          const names = (list || []).map((p: any) => p.name || String(p)).filter(Boolean)
+    if (window.ipcRenderer?.invoke) {
+      window.ipcRenderer
+        .invoke<{ name?: string }[]>('print:get-printers')
+        .then((list) => {
+          const names = (list || []).map((p) => p.name || String(p)).filter(Boolean)
           setPrinters(names)
           if (!selectedPrinter && names.length > 0) setSelectedPrinter(names[0])
         })
@@ -223,8 +224,8 @@ export default function OrdersPage() {
       toast.success(`Order moved to ${target}`)
       setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status: target } : o)))
       if (inspectOrder?.id === order.id) setInspectOrder({ ...order, status: target })
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Status update failed')
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Status update failed'))
     }
   }
 
@@ -237,8 +238,8 @@ export default function OrdersPage() {
         { params: { restaurantId: user.restaurantId } }
       )
       await advanceStatus(order, 'Completed')
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to settle order')
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to settle order'))
     }
   }
 
@@ -258,8 +259,8 @@ export default function OrdersPage() {
       toast.success(`Marked ${selectedIds.length} orders paid`)
       setSelectedIds([])
       loadData()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Bulk payment failed')
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Bulk payment failed'))
     }
   }
 
@@ -272,8 +273,8 @@ export default function OrdersPage() {
       const pw = (localStorage.getItem('onomex_paper_width') as '80mm' | '58mm') || '80mm'
       await printKOT(toPrintable(order), selectedPrinter, { paperWidth: pw })
       toast.success('KOT printed')
-    } catch (err: any) {
-      toast.error(err.message || 'Print KOT failed')
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Print KOT failed'))
     }
   }
 
@@ -286,8 +287,8 @@ export default function OrdersPage() {
       const pw = (localStorage.getItem('onomex_paper_width') as '80mm' | '58mm') || '80mm'
       await printReceipt(toPrintable(order), selectedPrinter, { paperWidth: pw })
       toast.success('Receipt printed')
-    } catch (err: any) {
-      toast.error(err.message || 'Print receipt failed')
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Print receipt failed'))
     }
   }
 

@@ -105,7 +105,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     prefs.lite === 'on' ||
     (prefs.lite === 'auto' &&
       ((typeof navigator !== 'undefined' && (navigator.hardwareConcurrency || 8) <= 4) ||
-        (typeof navigator !== 'undefined' && ((navigator as any).deviceMemory || 8) <= 2)))
+        (typeof navigator !== 'undefined' &&
+          (((navigator as Navigator & { deviceMemory?: number }).deviceMemory) || 8) <= 2)))
 
   useEffect(() => {
     const root = window.document.documentElement
@@ -137,11 +138,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   // Screen wake lock support
   useEffect(() => {
-    let wl: any = null
+    type WakeLockHandle = { release?: () => Promise<void>; addEventListener?: (ev: string, fn: () => void) => void }
+    type NavigatorWithWakeLock = Navigator & { wakeLock?: { request: (type: 'screen') => Promise<WakeLockHandle> } }
+    let wl: WakeLockHandle | null = null
     const requestWake = async () => {
       try {
-        if (prefs.wake && (navigator as any).wakeLock && document.visibilityState === 'visible' && !wl) {
-          wl = await (navigator as any).wakeLock.request('screen')
+        const nav = navigator as NavigatorWithWakeLock
+        if (prefs.wake && nav.wakeLock && document.visibilityState === 'visible' && !wl) {
+          wl = await nav.wakeLock.request('screen')
           wl.addEventListener?.('release', () => {
             wl = null
           })
@@ -171,7 +175,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onFs = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement || (document as any).webkitFullscreenElement))
+      const doc = document as Document & { webkitFullscreenElement?: Element | null }
+      setIsFullscreen(Boolean(document.fullscreenElement || doc.webkitFullscreenElement))
     }
     document.addEventListener('fullscreenchange', onFs)
     document.addEventListener('webkitfullscreenchange', onFs)
@@ -198,12 +203,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const fullscreenSupported =
     typeof document !== 'undefined' &&
-    Boolean(document.fullscreenEnabled || (document as any).webkitFullscreenEnabled)
+    Boolean(document.fullscreenEnabled || (document as Document & { webkitFullscreenEnabled?: boolean }).webkitFullscreenEnabled)
 
   const toggleFullscreen = useCallback(() => {
     try {
-      const d = document as any
-      const e = document.documentElement as any
+      const d = document as Document & {
+        webkitFullscreenElement?: Element | null
+        webkitExitFullscreen?: () => Promise<void>
+      }
+      const e = document.documentElement as HTMLElement & {
+        webkitRequestFullscreen?: () => Promise<void>
+      }
       const on = d.fullscreenElement || d.webkitFullscreenElement
       const p = on
         ? (d.exitFullscreen || d.webkitExitFullscreen)?.call(d)

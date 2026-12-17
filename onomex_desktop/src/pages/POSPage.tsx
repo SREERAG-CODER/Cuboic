@@ -4,6 +4,7 @@ import toast from 'react-hot-toast'
 import { apiClient } from '../api/apiClient'
 import { useAuth } from '../contexts/AuthContext'
 import { printKOT, type Order as PrintableOrder } from '../utils/printKOT'
+import { getErrorMessage } from '../utils/errors'
 import { PosIcon } from '../components/PosIcons'
 
 interface Category {
@@ -16,7 +17,8 @@ interface MenuItem {
   id: string
   name: string
   price: number
-  isAvailable: boolean
+  isAvailable?: boolean
+  is_available?: boolean
   categoryId?: string
   category?: { id: string; name: string }
   emoji?: string
@@ -24,9 +26,16 @@ interface MenuItem {
 
 interface RestaurantTable {
   id: string
-  tableNumber: number | string
+  tableNumber?: number | string
+  table_number?: number | string
+  is_active?: boolean
   capacity?: number
   status?: string
+}
+
+function getTableLabel(t?: RestaurantTable | null): string {
+  if (!t) return ''
+  return String(t.table_number ?? t.tableNumber ?? '')
 }
 
 interface CartItem {
@@ -95,7 +104,7 @@ export default function POSPage() {
         if (menuRes.status === 'fulfilled') setMenu(menuRes.value.data || [])
         if (catRes.status === 'fulfilled') setCategories(catRes.value.data || [])
         if (tblRes.status === 'fulfilled') {
-          const tblList: RestaurantTable[] = tblRes.value.data || []
+          const tblList: RestaurantTable[] = (tblRes.value.data || []).filter((t: RestaurantTable) => t.is_active ?? true)
           setTables(tblList)
           const paramTableId = searchParams.get('tableId')
           if (paramTableId && tblList.some((t) => t.id === paramTableId)) {
@@ -114,11 +123,11 @@ export default function POSPage() {
 
     loadPosData()
 
-    if ((window as any).ipcRenderer?.invoke) {
-      (window as any).ipcRenderer
-        .invoke('print:get-printers')
-        .then((list: any[]) => {
-          const names = (list || []).map((p: any) => p.name || String(p)).filter(Boolean)
+    if (window.ipcRenderer?.invoke) {
+      window.ipcRenderer
+        .invoke<{ name?: string }[]>('print:get-printers')
+        .then((list) => {
+          const names = (list || []).map((p) => p.name || String(p)).filter(Boolean)
           setPrinters(names)
           if (!selectedPrinter && names.length > 0) setSelectedPrinter(names[0])
         })
@@ -129,7 +138,7 @@ export default function POSPage() {
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase()
     return menu.filter((item) => {
-      if (item.isAvailable === false) return false
+      if ((item.isAvailable ?? item.is_available) === false) return false
       const itemCatId = item.categoryId || item.category?.id || 'uncategorized'
       if (activeCat !== 'ALL' && itemCatId !== activeCat) return false
       if (q && !item.name.toLowerCase().includes(q)) return false
@@ -204,15 +213,22 @@ export default function POSPage() {
     }
     setSubmitting(true)
     try {
+      let resolvedTableId = selectedTableId
+      if (orderType !== 'DineIn') {
+        const takeawayTable = tables.find((t) =>
+          /takeaway|delivery/i.test(getTableLabel(t))
+        )
+        resolvedTableId = takeawayTable?.id ?? tables[0]?.id ?? ''
+      }
+
       const payload = {
         restaurantId: user?.restaurantId,
-        outletId: user?.outletId,
-        tableId: orderType === 'DineIn' ? selectedTableId : undefined,
+        ...(user?.outletId ? { outletId: user.outletId } : {}),
+        tableId: resolvedTableId,
         customerSessionId: `pos-${Date.now()}`,
         orderType,
         items: cart.map((c) => ({ itemId: c.itemId, quantity: c.quantity })),
         paymentStatus: 'Paid',
-        paymentMethod: payMethod,
       }
 
       const res = await apiClient.post('/orders', payload)
@@ -228,7 +244,7 @@ export default function POSPage() {
           total: subtotal,
           status: 'Pending',
           table: activeTable
-            ? { id: activeTable.id, table_number: String(activeTable.tableNumber) }
+            ? { id: activeTable.id, table_number: getTableLabel(activeTable) }
             : null,
           items: cart.map((c) => ({
             name: c.name,
@@ -237,7 +253,8 @@ export default function POSPage() {
           })),
         }
         try {
-          await printKOT(printableOrder, selectedPrinter)
+          const paperWidth = (localStorage.getItem('onomex_paper_width') || '80mm') as '80mm' | '58mm'
+          await printKOT(printableOrder, selectedPrinter, { paperWidth })
         } catch (printErr) {
           console.error('KOT print error:', printErr)
         }
@@ -246,8 +263,8 @@ export default function POSPage() {
       toast.success('Order placed & KOT sent')
       setCart([])
       setBillOpen(false)
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to place order')
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to place order'))
     } finally {
       setSubmitting(false)
     }
@@ -272,7 +289,7 @@ export default function POSPage() {
               <PosIcon name="dine" size={20} />
               <div>
                 <small>Selected Table</small>
-                <b>{activeTable ? `Table ${activeTable.tableNumber}` : 'Tap to choose table'}</b>
+                <b>{activeTable ? `Table ${getTableLabel(activeTable)}` : 'Tap to choose table'}</b>
               </div>
             </span>
             <PosIcon name="chev" size={18} />
@@ -371,7 +388,7 @@ export default function POSPage() {
                   className={activeCat === 'ALL' ? 'on' : ''}
                   onClick={() => setActiveCat('ALL')}
                 >
-                  All Items ({menu.filter((m) => m.isAvailable !== false).length})
+                  All Items ({menu.filter((m) => (m.isAvailable ?? m.is_available) !== false).length})
                 </button>
                 {categories.map((c) => (
                   <button
@@ -446,7 +463,7 @@ export default function POSPage() {
               <option value="">Pick Table</option>
               {tables.map((t) => (
                 <option key={t.id} value={t.id}>
-                  Table {t.tableNumber} {t.status === 'Occupied' ? '(Busy)' : ''}
+                  Table {getTableLabel(t)} {t.status === 'Occupied' ? '(Busy)' : ''}
                 </option>
               ))}
             </select>
@@ -593,7 +610,7 @@ export default function POSPage() {
                       setTableSheetOpen(false)
                     }}
                   >
-                    <b>T{t.tableNumber}</b>
+                    <b>{getTableLabel(t)}</b>
                     <small>{isSel ? 'Selected' : isOcc ? 'Occupied' : 'Free'}</small>
                   </button>
                 )

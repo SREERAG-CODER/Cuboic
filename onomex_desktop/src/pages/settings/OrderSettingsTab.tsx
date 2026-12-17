@@ -10,7 +10,7 @@ export default function OrderSettingsTab() {
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [settings, setSettings] = useState<any>({
+  const [settings, setSettings] = useState({
     autoAcceptOrders: false,
     requireOrderPin: false,
     kotPrintDelay: 0,
@@ -22,7 +22,7 @@ export default function OrderSettingsTab() {
     apiClient.get(`/settings/restaurant/${restaurantId}`)
       .then(res => {
         if (res.data.settings?.orderSettings) {
-          setSettings({ ...settings, ...res.data.settings.orderSettings })
+          setSettings(prev => ({ ...prev, ...res.data.settings.orderSettings }))
         }
       })
       .catch(() => toast.error('Failed to load order settings'))
@@ -37,7 +37,7 @@ export default function OrderSettingsTab() {
         config: { orderSettings: settings }
       })
       toast.success('Order settings saved')
-    } catch (error) {
+    } catch {
       toast.error('Failed to save settings')
     } finally {
       setSaving(false)

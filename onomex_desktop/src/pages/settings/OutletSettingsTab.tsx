@@ -4,13 +4,22 @@ import { useAuth } from '../../contexts/AuthContext'
 import toast from 'react-hot-toast'
 import { MapPin, Edit2, Save, Loader2, Navigation, Shield } from 'lucide-react'
 
+interface OutletRecord {
+  id: string
+  name: string
+  address?: string
+  contactNumber?: string
+  managerId?: string
+  is_active?: boolean
+}
+
 export default function OutletSettingsTab() {
   const { user } = useAuth()
   const restaurantId = user?.restaurantId ?? ''
 
-  const [outlets, setOutlets] = useState<any[]>([])
+  const [outlets, setOutlets] = useState<OutletRecord[]>([])
   const [loading, setLoading] = useState(true)
-  const [editingOutlet, setEditingOutlet] = useState<any | null>(null)
+  const [editingOutlet, setEditingOutlet] = useState<OutletRecord | null>(null)
 
   const [formData, setFormData] = useState({
     name: '',
@@ -42,7 +51,7 @@ export default function OutletSettingsTab() {
       setLoading(true)
       const res = await apiClient.get(`/settings/restaurant/${restaurantId}/outlets`)
       setOutlets(res.data)
-    } catch (e) {
+    } catch {
       toast.error('Failed to load outlets')
     } finally {
       setLoading(false)
@@ -68,7 +77,7 @@ export default function OutletSettingsTab() {
     }
   }
 
-  const handleEdit = (outlet: any) => {
+  const handleEdit = (outlet: OutletRecord) => {
     setEditingOutlet(outlet)
     setFormData({
       name: outlet.name || '',
@@ -81,6 +90,7 @@ export default function OutletSettingsTab() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!editingOutlet) return
     try {
       await apiClient.patch(`/settings/outlet/${editingOutlet.id}`, formData)
       toast.success('Outlet updated')

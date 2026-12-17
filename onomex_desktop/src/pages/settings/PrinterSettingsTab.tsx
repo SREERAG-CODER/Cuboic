@@ -20,6 +20,22 @@ import {
 import toast from 'react-hot-toast'
 import { printTestReceipt } from '../../utils/printReceipt'
 import { printKOT, type Order } from '../../utils/printKOT'
+import { getErrorMessage } from '../../utils/errors'
+
+interface NetworkPrinter {
+  id: string
+  name: string
+  type: string
+  connectionType: string
+  ipAddress?: string
+  port?: number
+  isEnabled: boolean
+}
+
+interface LocalPrinter {
+  name: string
+  isDefault: boolean
+}
 import { detectOrderFromBarcode } from '../../utils/orderDetector'
 import { playScanBeep } from '../../utils/scanFeedback'
 
@@ -49,10 +65,10 @@ export default function PrinterSettingsTab() {
   } | null>(null)
 
   // Network / LAN Printers state
-  const [networkPrinters, setNetworkPrinters] = useState<any[]>([])
+  const [networkPrinters, setNetworkPrinters] = useState<NetworkPrinter[]>([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
-  const [editingPrinter, setEditingPrinter] = useState<any | null>(null)
+  const [editingPrinter, setEditingPrinter] = useState<NetworkPrinter | null>(null)
 
   const [formData, setFormData] = useState({
     name: '',
@@ -67,7 +83,7 @@ export default function PrinterSettingsTab() {
   const loadLocalPrinters = useCallback(async () => {
     if (window.ipcRenderer) {
       try {
-        const printersList = await window.ipcRenderer.invoke('print:get-printers')
+        const printersList = await window.ipcRenderer.invoke<LocalPrinter[]>('print:get-printers')
         setLocalPrinters(printersList)
 
         // Read saved preferences
@@ -86,11 +102,11 @@ export default function PrinterSettingsTab() {
         if (savedBarcodeFormat) setBarcodeFormat(savedBarcodeFormat as 'short' | 'full')
 
         // Find detected POS / Thermal printer
-        const posPrinter = printersList.find((p: any) => /pos|kpc|caysn|thermal|receipt/i.test(p.name))
-        const defaultPrinter = printersList.find((p: any) => p.isDefault)
+        const posPrinter = printersList.find((p) => /pos|kpc|caysn|thermal|receipt/i.test(p.name))
+        const defaultPrinter = printersList.find((p) => p.isDefault)
 
         // Set Receipt printer
-        if (savedReceipt && printersList.some((p: any) => p.name === savedReceipt)) {
+        if (savedReceipt && printersList.some((p) => p.name === savedReceipt)) {
           setSelectedReceiptPrinter(savedReceipt)
         } else if (posPrinter) {
           setSelectedReceiptPrinter(posPrinter.name)
@@ -102,7 +118,7 @@ export default function PrinterSettingsTab() {
         }
 
         // Set KOT printer
-        if (savedKot && printersList.some((p: any) => p.name === savedKot)) {
+        if (savedKot && printersList.some((p) => p.name === savedKot)) {
           setSelectedKotPrinter(savedKot)
         } else if (posPrinter) {
           setSelectedKotPrinter(posPrinter.name)
@@ -228,8 +244,8 @@ export default function PrinterSettingsTab() {
       toast.loading('Sending test receipt to printer...', { id: 'test-local-receipt' })
       await printTestReceipt(selectedReceiptPrinter, paperWidth, printBarcode)
       toast.success('Test receipt with Barcode printed successfully!', { id: 'test-local-receipt' })
-    } catch (e: any) {
-      toast.error(e.message || 'Failed to print test receipt', { id: 'test-local-receipt' })
+    } catch (e: unknown) {
+      toast.error(getErrorMessage(e, 'Failed to print test receipt'), { id: 'test-local-receipt' })
     } finally {
       setTestingReceipt(false)
     }
@@ -260,8 +276,8 @@ export default function PrinterSettingsTab() {
       }
       await printKOT(sampleOrder, selectedKotPrinter, { paperWidth, includeBarcode: printBarcode, barcodeFormat })
       toast.success('Test KOT with Barcode printed successfully!', { id: 'test-local-kot' })
-    } catch (e: any) {
-      toast.error(e.message || 'Failed to print test KOT', { id: 'test-local-kot' })
+    } catch (e: unknown) {
+      toast.error(getErrorMessage(e, 'Failed to print test KOT'), { id: 'test-local-kot' })
     } finally {
       setTestingKot(false)
     }
@@ -302,12 +318,12 @@ export default function PrinterSettingsTab() {
       toast.loading('Sending test print over LAN...', { id: 'test-network-print' })
       await apiClient.post(`/printers/${id}/test`)
       toast.success('LAN test print sent!', { id: 'test-network-print' })
-    } catch (e: any) {
-      toast.error(e.response?.data?.message || 'LAN test print failed', { id: 'test-network-print' })
+    } catch (e: unknown) {
+      toast.error(getErrorMessage(e, 'LAN test print failed'), { id: 'test-network-print' })
     }
   }
 
-  const openModal = (printer?: any) => {
+  const openModal = (printer?: NetworkPrinter) => {
     if (printer) {
       setEditingPrinter(printer)
       setFormData({

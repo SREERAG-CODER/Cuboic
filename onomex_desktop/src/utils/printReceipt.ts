@@ -28,7 +28,7 @@ export const printReceipt = async (
   const currency = options?.currencySymbol || 'Rs. '
   const width = options?.paperWidth || '80mm'
 
-  const printData: any[] = [
+  const printData: Record<string, unknown>[] = [
     // Header
     {
       type: 'text',
@@ -188,7 +188,7 @@ export const printReceipt = async (
     : localStorage.getItem('onomex_print_barcode') !== 'false'
 
   if (isBarcodeEnabled && order.id) {
-    const barcodeFormat = options?.barcodeFormat || (localStorage.getItem('onomex_barcode_format') as any) || 'short'
+    const barcodeFormat = options?.barcodeFormat || (localStorage.getItem('onomex_barcode_format') as 'short' | 'full' | null) || 'short'
     const barcodeValue = barcodeFormat === 'full' 
       ? order.id 
       : (order.id.length > 8 ? order.id.slice(-8).toUpperCase() : order.id.toUpperCase())
@@ -246,7 +246,7 @@ export const printReceipt = async (
     }
   )
 
-  const result = await window.ipcRenderer.invoke('print:receipt', printerName, printData, { width })
+  const result = await window.ipcRenderer.invoke<{ success: boolean; error?: string }>('print:receipt', printerName, printData, { width })
   if (!result.success) {
     throw new Error(result.error || 'Failed to print receipt')
   }

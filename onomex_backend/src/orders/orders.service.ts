@@ -145,7 +145,7 @@ export class OrdersService {
       const createdOrder = await tx.order.create({
         data: {
           restaurantId: dto.restaurantId,
-          outletId: dto.outletId,
+          outletId: dto.outletId || undefined,
           tableId: dto.tableId,
           sessionId:
             dto.orderType === 'Takeaway'

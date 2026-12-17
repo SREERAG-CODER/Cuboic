@@ -1,7 +1,7 @@
 import axios from 'axios'
 
-export const API_BASE = import.meta.env.VITE_API_URL || 'https://api.thambi.in'
-export const SOCKET_BASE = import.meta.env.VITE_SOCKET_URL || 'https://api.thambi.in'
+export const API_BASE = import.meta.env.VITE_API_URL || 'https://3.133.139.46'
+export const SOCKET_BASE = import.meta.env.VITE_SOCKET_URL || 'https://3.133.139.46'
 
 export const apiClient = axios.create({
   baseURL: API_BASE,
@@ -11,7 +11,7 @@ export const apiClient = axios.create({
 apiClient.interceptors.request.use(async (config) => {
   try {
     if (window.ipcRenderer) {
-      const auth = await window.ipcRenderer.invoke('auth:get-token')
+      const auth = await window.ipcRenderer.invoke<{ token?: string; outletId?: string } | null>('auth:get-token')
       if (auth?.token) {
         config.headers.Authorization = `Bearer ${auth.token}`
         /* 
@@ -34,7 +34,7 @@ apiClient.interceptors.request.use(async (config) => {
         */
       }
     }
-  } catch (error) {
+  } catch {
     console.warn("Failed to attach secure token to API request")
   }
   return config

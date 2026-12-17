@@ -47,7 +47,7 @@ export default function RestaurantSettingsTab() {
         basic: formData
       })
       toast.success('Restaurant settings saved')
-    } catch (error) {
+    } catch {
       toast.error('Failed to save settings')
     } finally {
       setSaving(false)

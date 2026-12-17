@@ -2,9 +2,23 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import * as XLSX from 'xlsx'
 import toast from 'react-hot-toast'
 import { apiClient } from '../api/apiClient'
-import { analyticsApi } from '../api/analytics'
+import { analyticsApi, type InventoryItemPrediction } from '../api/analytics'
 import { useAuth } from '../contexts/AuthContext'
+import { getErrorMessage } from '../utils/errors'
 import { PosIcon } from '../components/PosIcons'
+
+type ForecastRecord = Partial<InventoryItemPrediction> & {
+  inventoryItemId?: string
+  itemId?: string
+  id?: string
+  dailyBurnRate?: number
+  burnRate?: number
+  avgDailyUsage?: number
+  avgDailyBurn?: number
+  estimatedDaysLeft?: number
+  daysUntilDepletion?: number
+  projectedDepletionDays?: number
+}
 
 interface InventoryItem {
   id: string
@@ -24,7 +38,7 @@ export default function InventoryPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [items, setItems] = useState<InventoryItem[]>([])
-  const [forecastMap, setForecastMap] = useState<Record<string, any>>({})
+  const [forecastMap, setForecastMap] = useState<Record<string, ForecastRecord>>({})
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<InvFilter>('all')
   const [search, setSearch] = useState('')
@@ -68,10 +82,11 @@ export default function InventoryPage() {
         setItems(invRes.value.data || [])
       }
       if (fcRes.status === 'fulfilled' && fcRes.value) {
-        const list = (fcRes.value as any).items || (fcRes.value as any).predictions || []
-        const map: Record<string, any> = {}
+        const fcVal = fcRes.value as { items?: ForecastRecord[]; predictions?: ForecastRecord[] }
+        const list = fcVal.items || fcVal.predictions || []
+        const map: Record<string, ForecastRecord> = {}
         if (Array.isArray(list)) {
-          list.forEach((p: any) => {
+          list.forEach((p) => {
             const key = p.inventoryItemId || p.itemId || p.id
             if (key) map[key] = p
           })
@@ -151,8 +166,8 @@ export default function InventoryPage() {
       setStockInCost('')
       setStockInSupplier('')
       loadInventory()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Stock-in failed')
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Stock-in failed'))
     }
   }
 
@@ -168,8 +183,8 @@ export default function InventoryPage() {
       setAdjustItem(null)
       setAdjustQty('')
       loadInventory()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Stock adjustment failed')
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Stock adjustment failed'))
     }
   }
 
@@ -192,8 +207,8 @@ export default function InventoryPage() {
       setNewName('')
       setNewSku('')
       loadInventory()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to add ingredient')
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to add ingredient'))
     }
   }
 
@@ -203,8 +218,8 @@ export default function InventoryPage() {
       await apiClient.delete(`/inventory/items/${item.id}`)
       toast.success('Deleted ingredient')
       loadInventory()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Delete failed')
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Delete failed'))
     }
   }
 
@@ -234,7 +249,7 @@ export default function InventoryPage() {
       const buf = await file.arrayBuffer()
       const wb = XLSX.read(buf)
       const ws = wb.Sheets[wb.SheetNames[0]]
-      const rows = XLSX.utils.sheet_to_json<Record<string, any>>(ws)
+      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws)
       const payload = rows.map((r) => ({
         name: r.Name || r.name,
         sku: r.SKU || r.sku || undefined,
@@ -249,8 +264,8 @@ export default function InventoryPage() {
       })
       toast.success(`Imported ${payload.length} items`)
       loadInventory()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Bulk import failed')
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Bulk import failed'))
     } finally {
       e.target.value = ''
     }

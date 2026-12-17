@@ -37,9 +37,9 @@ export default function BackupDataTab() {
         doc.text(`${type.toUpperCase()} Export`, 14, 15)
         
         const headers = Object.keys(data[0] || {}).filter(k => typeof data[0][k] !== 'object')
-        const rows = data.map((item: any) => headers.map(h => String(item[h] || '')))
+        const rows = (data as Record<string, unknown>[]).map((item) => headers.map(h => String(item[h] || '')))
         
-        // @ts-ignore
+        // @ts-expect-error jspdf-autotable augments jsPDF instance at runtime
         doc.autoTable({
           head: [headers],
           body: rows,
@@ -49,7 +49,7 @@ export default function BackupDataTab() {
         doc.save(`${type}-export.pdf`)
       }
       toast.success('Export complete', { id: 'export' })
-    } catch (e) {
+    } catch {
       toast.error('Failed to export data', { id: 'export' })
     } finally {
       setExporting(false)

@@ -4,9 +4,10 @@ import axios from 'axios'
 import toast from 'react-hot-toast'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
+import { getErrorMessage } from '../utils/errors'
 import { BrandLogo, PosIcon } from '../components/PosIcons'
 
-const API_BASE = import.meta.env.VITE_API_URL || 'https://api.thambi.in'
+const API_BASE = import.meta.env.VITE_API_URL || 'https://3.133.139.46'
 
 export default function ProvisionPage() {
   const [outletId, setOutletId] = useState('')
@@ -21,17 +22,16 @@ export default function ProvisionPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!outletId.trim() || !username.trim() || !password) {
-      toast.error('Please fill in all fields')
+    if (!username.trim() || !password) {
+      toast.error('Please enter your staff username and password')
       return
     }
 
     setLoading(true)
     try {
       const response = await axios.post(`${API_BASE}/auth/login`, {
-        username: username.trim(),
+        userId: username.trim(),
         password,
-        outletId: outletId.trim(),
       })
 
       const token = response.data.access_token || response.data.token
@@ -39,15 +39,11 @@ export default function ProvisionPage() {
         throw new Error('Authentication failed: No token received')
       }
 
-      login(token, outletId.trim())
+      await login(token, outletId.trim())
       toast.success('Terminal provisioned & logged in')
       navigate('/pos')
-    } catch (error: any) {
-      const message =
-        error.response?.data?.message ||
-        error.message ||
-        'Login failed. Verify Outlet ID and credentials.'
-      toast.error(message)
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Login failed. Verify Outlet ID and credentials.'))
     } finally {
       setLoading(false)
     }
@@ -108,7 +104,7 @@ export default function ProvisionPage() {
 
         <form onSubmit={handleSubmit} className="fl">
           <label htmlFor="prov-outlet" style={{ marginTop: 0 }}>
-            Outlet ID
+            Outlet ID (Optional)
           </label>
           <div className="inp">
             <PosIcon name="store" size={18} />

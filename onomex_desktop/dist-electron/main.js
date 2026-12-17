@@ -1,1 +1,243 @@
-Object.defineProperty(exports,Symbol.toStringTag,{value:`Module`});var e=Object.create,t=Object.defineProperty,n=Object.getOwnPropertyDescriptor,r=Object.getOwnPropertyNames,i=Object.getPrototypeOf,a=Object.prototype.hasOwnProperty,o=(e,t)=>()=>(t||e((t={exports:{}}).exports,t),t.exports),s=(e,i,o,s)=>{if(i&&typeof i==`object`||typeof i==`function`)for(var c=r(i),l=0,u=c.length,d;l<u;l++)d=c[l],!a.call(e,d)&&d!==o&&t(e,d,{get:(e=>i[e]).bind(null,d),enumerable:!(s=n(i,d))||s.enumerable});return e},c=(n,r,a)=>(a=n==null?{}:e(i(n)),s(r||!n||!n.__esModule?t(a,`default`,{value:n,enumerable:!0}):a,n));let l=require(`electron`),u=require(`node:path`),d=require(`node:fs`);d=c(d);var f=o(((e,t)=>{(function(n,r){typeof e==`object`&&typeof t==`object`?t.exports=r():typeof define==`function`&&define.amd?define(`electronPosPrinter`,[],r):typeof e==`object`?e.electronPosPrinter=r():n.electronPosPrinter=r()})(global,()=>(()=>{"use strict";var e={d:(t,n)=>{for(var r in n)e.o(n,r)&&!e.o(t,r)&&Object.defineProperty(t,r,{enumerable:!0,get:n[r]})},o:(e,t)=>Object.prototype.hasOwnProperty.call(e,t),r:e=>{typeof Symbol<`u`&&Symbol.toStringTag&&Object.defineProperty(e,Symbol.toStringTag,{value:`Module`}),Object.defineProperty(e,`__esModule`,{value:!0})}},t={};e.r(t),e.d(t,{PosPrinter:()=>s});let n=require(`electron`),r=require(`path`);function i(e,t,r){return new Promise((i,a)=>{n.ipcMain.once(`${e}-reply`,(e,t)=>{t.status?i(t):a(t.error)}),t.send(e,r)})}function a(e){return Math.ceil(264.5833*e)}var o=function(e,t,n,r){return new(n||=Promise)(function(i,a){function o(e){try{c(r.next(e))}catch(e){a(e)}}function s(e){try{c(r.throw(e))}catch(e){a(e)}}function c(e){var t;e.done?i(e.value):(t=e.value,t instanceof n?t:new n(function(e){e(t)})).then(o,s)}c((r=r.apply(e,t||[])).next())})};if(process.type==`renderer`)throw Error(`electron-pos-printer: use remote.require("electron-pos-printer") in the render process`);class s{static print(e,t){return new Promise((c,l)=>{t.preview||t.printerName||t.silent||l(Error(`A printer name is required, if you don't want to specify a printer name, set silent to true`).toString()),typeof t.pageSize==`object`&&(t.pageSize.height&&t.pageSize.width||l(Error(`height and width properties are required for options.pageSize`)));let u=!1,d=null,f=t.timeOutPerLine?t.timeOutPerLine*e.length+200:400*e.length+200;t.preview&&t.silent||setTimeout(()=>{u||=(l(d||`[TimedOutError] Make sure your printer is connected`),!0)},f);let p=new n.BrowserWindow(Object.assign(Object.assign({},function(e){let t=219,n=1200;if(typeof e==`string`)switch(e){case`44mm`:t=166;break;case`57mm`:t=215;break;case`58mm`:t=219;break;case`76mm`:t=287;break;case`78mm`:t=295;break;case`80mm`:t=302}else typeof e==`object`&&(t=e.width,n=e.height);return{width:t,height:n}}(t.pageSize)),{show:!!t.preview,webPreferences:{nodeIntegration:!0,contextIsolation:!1}}));p.on(`closed`,()=>{p=null}),p.loadFile(t.pathTemplate||(0,r.join)(__dirname,`renderer/index.html`)),p.webContents.on(`did-finish-load`,()=>o(this,void 0,void 0,function*(){return yield i(`body-init`,p.webContents,t),s.renderPrintDocument(p,e).then(()=>o(this,void 0,void 0,function*(){let{width:n,height:r}=function(e){let t=58e3,n=1e4;if(typeof e==`string`)switch(e){case`44mm`:t=44e3;break;case`57mm`:t=57e3;break;case`58mm`:t=58e3;break;case`76mm`:t=76e3;break;case`78mm`:t=78e3;break;case`80mm`:t=8e4}else typeof e==`object`&&(t=a(e.width),n=a(e.height));return{width:t,height:n}}(t.pageSize);typeof t.pageSize==`string`&&(r=a(yield p.webContents.executeJavaScript(`document.body.clientHeight`))),t.preview?c({complete:!0,data:e,options:t}):p.webContents.print(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({silent:!!t.silent,printBackground:!!t.printBackground,deviceName:t.printerName,copies:t?.copies||1,pageSize:{width:n,height:r}},t.header&&{color:t.header}),t.footer&&{color:t.footer}),t.color&&{color:t.color}),t.printBackground&&{printBackground:t.printBackground}),t.margins&&{margins:t.margins}),t.landscape&&{landscape:t.landscape}),t.scaleFactor&&{scaleFactor:t.scaleFactor}),t.pagesPerSheet&&{pagesPerSheet:t.pagesPerSheet}),t.collate&&{collate:t.collate}),t.pageRanges&&{pageRanges:t.pageRanges}),t.duplexMode&&{duplexMode:t.duplexMode}),t.dpi&&{dpi:t.dpi}),(e,n)=>{n&&(d=n,l(n)),u||=(c({complete:e,options:t}),!0),p.close()})})).catch(e=>l(e))}))})}static renderPrintDocument(e,t){return new Promise((n,r)=>o(this,void 0,void 0,function*(){for(let[n,a]of t.entries()){if(a.type===`image`&&!a.path&&!a.url){e.close(),r(Error(`An Image url/path is required for type image`).toString());break}if(a.css){e.close(),r(Error("`options.css` in {css: "+a.css.toString()+"} is no longer supported. Please use `options.style` instead. Example: {style: {fontSize: 12}}"));break}if(a.style&&typeof a.style!=`object`){e.close(),r(Error('`options.styles` at "'+a.style+`" should be an object. Example: {style: {fontSize: 12}}`));break}yield i(`render-line`,e.webContents,{line:a,lineIndex:n}).then(t=>{if(!t.status)return e.close(),void r(t.error)}).catch(e=>{r(e)})}n({message:`page-rendered`})}))}}return t})())}))();process.env.APP_ROOT=(0,u.join)(__dirname,`..`);var p=process.env.VITE_DEV_SERVER_URL,m=(0,u.join)(process.env.APP_ROOT,`dist-electron`),h=(0,u.join)(process.env.APP_ROOT,`dist`);process.env.VITE_PUBLIC=p?(0,u.join)(process.env.APP_ROOT,`public`):h;var g;function _(){console.log(`[DEBUG] createWindow called`),g=new l.BrowserWindow({width:1200,height:800,icon:(0,u.join)(process.env.VITE_PUBLIC,`logo-onomex.png`),webPreferences:{preload:(0,u.join)(__dirname,`preload.mjs`)}}),g.webContents.on(`did-finish-load`,()=>{g?.webContents.send(`main-process-message`,new Date().toLocaleString())}),p?g.loadURL(p):g.loadFile((0,u.join)(h,`index.html`))}l.app.on(`window-all-closed`,()=>{console.log(`[DEBUG] window-all-closed event triggered`),process.platform!==`darwin`&&(l.app.quit(),g=null)}),l.app.on(`activate`,()=>{console.log(`[DEBUG] activate event triggered`),l.BrowserWindow.getAllWindows().length===0&&_()}),l.app.commandLine.appendSwitch(`disable-http-cache`),l.app.commandLine.appendSwitch(`ignore-certificate-errors`),l.app.on(`certificate-error`,(e,t,n,r,i,a)=>{e.preventDefault(),a(!0)}),l.app.whenReady().then(()=>{console.log(`[DEBUG] App is ready, initializing...`),_();let e=(0,u.join)(l.app.getPath(`userData`),`auth.dat`);l.ipcMain.handle(`auth:store-token`,(t,n,r)=>{console.log(`[DEBUG] IPC handle: auth:store-token called for outlet:`,r);try{if(l.safeStorage.isEncryptionAvailable()){let t=l.safeStorage.encryptString(JSON.stringify({token:n,outletId:r}));return d.default.writeFileSync(e,t),!0}return!1}catch(e){return console.error(`Failed to store token`,e),!1}}),l.ipcMain.handle(`auth:get-token`,()=>{console.log(`[DEBUG] IPC handle: auth:get-token called`);try{if(d.default.existsSync(e)&&l.safeStorage.isEncryptionAvailable()){let t=d.default.readFileSync(e),n=l.safeStorage.decryptString(t);return JSON.parse(n)}return null}catch(e){return console.error(`Failed to read token`,e),null}}),l.ipcMain.handle(`auth:clear-token`,()=>(console.log(`[DEBUG] IPC handle: auth:clear-token called`),d.default.existsSync(e)&&d.default.unlinkSync(e),!0)),l.ipcMain.handle(`print:get-printers`,async e=>{console.log(`[DEBUG] IPC handle: print:get-printers called`);try{return await e.sender.getPrintersAsync()}catch(e){return console.error(`Failed to get printers`,e),[]}});let t=async(e,t,n)=>{if(console.log(`[DEBUG] executePrintJob for printer:`,e,`with data items:`,t?.length),!e)return{success:!1,error:`No printer specified.`};try{let r=e.toLowerCase().includes(`pdf`),i=n?.width||`80mm`,a=n?.copies||1,o=n?.silent===void 0?!r:n.silent,s=d.default.existsSync((0,u.join)(process.env.APP_ROOT,`node_modules/electron-pos-printer/dist/renderer/index.html`))?(0,u.join)(process.env.APP_ROOT,`node_modules/electron-pos-printer/dist/renderer/index.html`):(0,u.join)(process.env.VITE_PUBLIC,`print.html`);return await f.PosPrinter.print(t,{printerName:e,preview:!1,pageSize:i,width:i,margin:`0 0 0 0`,copies:a,timeOutPerLine:5e3,silent:o,printBackground:!0,color:!1,boolean:!0,pathTemplate:s}),{success:!0}}catch(e){return console.error(`Print Error:`,e),{success:!1,error:e?.message||e?.toString()||`Unknown print error`}}};l.ipcMain.handle(`print:kot`,async(e,n,r,i)=>t(n,r,i)),l.ipcMain.handle(`print:receipt`,async(e,n,r,i)=>t(n,r,i))}),exports.MAIN_DIST=m,exports.RENDERER_DIST=h,exports.VITE_DEV_SERVER_URL=p;
+Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
+//#region \0rolldown/runtime.js
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __copyProps = (to, from, except, desc) => {
+	if (from && typeof from === "object" || typeof from === "function") for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) {
+		key = keys[i];
+		if (!__hasOwnProp.call(to, key) && key !== except) __defProp(to, key, {
+			get: ((k) => from[k]).bind(null, key),
+			enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
+		});
+	}
+	return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", {
+	value: mod,
+	enumerable: true
+}) : target, mod));
+//#endregion
+let electron = require("electron");
+let node_path = require("node:path");
+let node_fs = require("node:fs");
+node_fs = __toESM(node_fs);
+//#region electron/main.ts
+process.env.APP_ROOT = (0, node_path.join)(__dirname, "..");
+var VITE_DEV_SERVER_URL = process.env["VITE_DEV_SERVER_URL"];
+var MAIN_DIST = (0, node_path.join)(process.env.APP_ROOT, "dist-electron");
+var RENDERER_DIST = (0, node_path.join)(process.env.APP_ROOT, "dist");
+process.env.VITE_PUBLIC = VITE_DEV_SERVER_URL ? (0, node_path.join)(process.env.APP_ROOT, "public") : RENDERER_DIST;
+var win;
+function createWindow() {
+	console.log("[DEBUG] createWindow called");
+	win = new electron.BrowserWindow({
+		width: 1200,
+		height: 800,
+		icon: (0, node_path.join)(process.env.VITE_PUBLIC, "logo-onomex.png"),
+		webPreferences: { preload: (0, node_path.join)(__dirname, "preload.mjs") }
+	});
+	win.webContents.on("did-finish-load", () => {
+		win?.webContents.send("main-process-message", (/* @__PURE__ */ new Date()).toLocaleString());
+	});
+	if (VITE_DEV_SERVER_URL) win.loadURL(VITE_DEV_SERVER_URL);
+	else win.loadFile((0, node_path.join)(RENDERER_DIST, "index.html"));
+}
+electron.app.on("window-all-closed", () => {
+	console.log("[DEBUG] window-all-closed event triggered");
+	if (process.platform !== "darwin") {
+		electron.app.quit();
+		win = null;
+	}
+});
+electron.app.on("activate", () => {
+	console.log("[DEBUG] activate event triggered");
+	if (electron.BrowserWindow.getAllWindows().length === 0) createWindow();
+});
+electron.app.commandLine.appendSwitch("disable-http-cache");
+electron.app.commandLine.appendSwitch("ignore-certificate-errors");
+electron.app.on("certificate-error", (event, _webContents, _url, _error, _certificate, callback) => {
+	event.preventDefault();
+	callback(true);
+});
+electron.app.whenReady().then(() => {
+	console.log("[DEBUG] App is ready, initializing...");
+	createWindow();
+	const authPath = (0, node_path.join)(electron.app.getPath("userData"), "auth.dat");
+	electron.ipcMain.handle("auth:store-token", (_, token, outletId) => {
+		console.log("[DEBUG] IPC handle: auth:store-token called for outlet:", outletId);
+		try {
+			if (electron.safeStorage.isEncryptionAvailable()) {
+				const encrypted = electron.safeStorage.encryptString(JSON.stringify({
+					token,
+					outletId
+				}));
+				node_fs.default.writeFileSync(authPath, encrypted);
+				return true;
+			}
+			return false;
+		} catch (e) {
+			console.error("Failed to store token", e);
+			return false;
+		}
+	});
+	electron.ipcMain.handle("auth:get-token", () => {
+		console.log("[DEBUG] IPC handle: auth:get-token called");
+		try {
+			if (node_fs.default.existsSync(authPath) && electron.safeStorage.isEncryptionAvailable()) {
+				const encrypted = node_fs.default.readFileSync(authPath);
+				const decrypted = electron.safeStorage.decryptString(encrypted);
+				return JSON.parse(decrypted);
+			}
+			return null;
+		} catch (e) {
+			console.error("Failed to read token", e);
+			return null;
+		}
+	});
+	electron.ipcMain.handle("auth:clear-token", () => {
+		console.log("[DEBUG] IPC handle: auth:clear-token called");
+		if (node_fs.default.existsSync(authPath)) node_fs.default.unlinkSync(authPath);
+		return true;
+	});
+	electron.ipcMain.handle("print:get-printers", async (event) => {
+		console.log("[DEBUG] IPC handle: print:get-printers called");
+		try {
+			return await event.sender.getPrintersAsync();
+		} catch (e) {
+			console.error("Failed to get printers", e);
+			return [];
+		}
+	});
+	const sendRenderIpc = (win, channel, payload, timeoutMs = 5e3) => {
+		return new Promise((resolve, reject) => {
+			const replyChannel = `${channel}-reply`;
+			let settled = false;
+			const timer = setTimeout(() => {
+				if (!settled) {
+					settled = true;
+					electron.ipcMain.removeListener(replyChannel, onReply);
+					reject(/* @__PURE__ */ new Error(`Timed out waiting for ${replyChannel}`));
+				}
+			}, timeoutMs);
+			const onReply = (event, res) => {
+				if (event.sender !== win.webContents) return;
+				if (!settled) {
+					settled = true;
+					clearTimeout(timer);
+					electron.ipcMain.removeListener(replyChannel, onReply);
+					if (res?.status) resolve();
+					else reject(new Error(res?.error || `Renderer failed on ${channel}`));
+				}
+			};
+			electron.ipcMain.on(replyChannel, onReply);
+			win.webContents.send(channel, payload);
+		});
+	};
+	const executePrintJob = async (printerName, data, options) => {
+		console.log("[DEBUG] executePrintJob for printer:", printerName, "with data items:", data?.length);
+		if (!printerName) return {
+			success: false,
+			error: "No printer specified."
+		};
+		let printWin = null;
+		try {
+			const isPDF = printerName.toLowerCase().includes("pdf");
+			const paperWidth = options?.width || "80mm";
+			const copies = options?.copies || 1;
+			const silent = options?.silent !== void 0 ? options.silent : !isPDF;
+			const isNarrow = paperWidth === "58mm" || paperWidth === "57mm" || paperWidth === "44mm";
+			const widthMicrons = isNarrow ? 48e3 : 72e3;
+			const widthPx = isNarrow ? 181 : 272;
+			const templatePath = node_fs.default.existsSync((0, node_path.join)(process.env.APP_ROOT, "node_modules/electron-pos-printer/dist/renderer/index.html")) ? (0, node_path.join)(process.env.APP_ROOT, "node_modules/electron-pos-printer/dist/renderer/index.html") : (0, node_path.join)(process.env.VITE_PUBLIC, "print.html");
+			printWin = new electron.BrowserWindow({
+				width: widthPx,
+				height: 1200,
+				show: false,
+				webPreferences: {
+					nodeIntegration: true,
+					contextIsolation: false
+				}
+			});
+			await printWin.loadFile(templatePath);
+			await printWin.webContents.insertCSS(`
+        @page { margin: 0 !important; page-break-before: auto !important; }
+        html, body { margin: 0 !important; padding: 0 !important; width: 100% !important; height: auto !important; background: #fff !important; }
+      `);
+			await sendRenderIpc(printWin, "body-init", {
+				width: "100%",
+				margin: "0"
+			});
+			for (const [lineIndex, line] of data.entries()) await sendRenderIpc(printWin, "render-line", {
+				line,
+				lineIndex
+			});
+			const measuredPx = await printWin.webContents.executeJavaScript(`
+        new Promise((resolve) => {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              const main = document.getElementById('main');
+              const h = Math.max(
+                document.body.scrollHeight || 0,
+                document.body.clientHeight || 0,
+                main ? main.scrollHeight : 0,
+                main ? main.offsetHeight : 0
+              );
+              resolve(Math.ceil(h));
+            });
+          });
+        })
+      `);
+			const heightMicrons = Math.max(Math.ceil((measuredPx + 24) * 264.5833), widthMicrons + 5e3);
+			const printOptions = {
+				silent,
+				printBackground: true,
+				deviceName: printerName,
+				copies,
+				margins: { marginType: "none" },
+				...isPDF ? { pageSize: {
+					width: widthMicrons,
+					height: heightMicrons
+				} } : { usePrinterDefaultPageSize: true }
+			};
+			console.log("[DEBUG] Printing options:", {
+				printerName,
+				isPDF,
+				measuredPx,
+				usePrinterDefaultPageSize: !isPDF,
+				...isPDF ? {
+					widthMicrons,
+					heightMicrons
+				} : {}
+			});
+			await new Promise((resolve, reject) => {
+				printWin.webContents.print(printOptions, (success, failureReason) => {
+					if (!success) reject(new Error(failureReason || "Print job failed"));
+					else resolve();
+				});
+			});
+			return { success: true };
+		} catch (error) {
+			console.error("Print Error:", error);
+			return {
+				success: false,
+				error: (error instanceof Error ? error.message : String(error ?? "Unknown print error")) || "Unknown print error"
+			};
+		} finally {
+			if (printWin && !printWin.isDestroyed()) printWin.close();
+		}
+	};
+	electron.ipcMain.handle("print:kot", async (_, printerName, data, options) => {
+		return executePrintJob(printerName, data, options);
+	});
+	electron.ipcMain.handle("print:receipt", async (_, printerName, data, options) => {
+		return executePrintJob(printerName, data, options);
+	});
+});
+//#endregion
+exports.MAIN_DIST = MAIN_DIST;
+exports.RENDERER_DIST = RENDERER_DIST;
+exports.VITE_DEV_SERVER_URL = VITE_DEV_SERVER_URL;

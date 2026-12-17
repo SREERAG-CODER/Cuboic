@@ -4,7 +4,8 @@
  */
 export function playScanBeep(success: boolean = true) {
   try {
-    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext
+    const win = window as Window & { webkitAudioContext?: typeof AudioContext }
+    const AudioContextClass = window.AudioContext || win.webkitAudioContext
     if (!AudioContextClass) return
     const ctx = new AudioContextClass()
 

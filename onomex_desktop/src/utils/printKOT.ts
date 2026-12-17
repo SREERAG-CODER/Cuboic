@@ -44,7 +44,7 @@ export const printKOT = async (order: Order, printerName: string, options?: KOTP
 
   const width = options?.paperWidth || '80mm'
 
-  const printData: any[] = [
+  const printData: Record<string, unknown>[] = [
     { type: 'text', value: 'KITCHEN ORDER TICKET', style: { fontWeight: '800', textAlign: 'center', fontSize: '20px', fontFamily: 'monospace' } },
     { type: 'text', value: `Order ID: #${order.id.slice(-8).toUpperCase()}`, style: { textAlign: 'center', fontSize: '13px', fontFamily: 'monospace' } },
     { type: 'text', value: `Date: ${new Date(order.createdAt).toLocaleString()}`, style: { textAlign: 'center', fontSize: '12px', fontFamily: 'monospace' } },
@@ -73,7 +73,7 @@ export const printKOT = async (order: Order, printerName: string, options?: KOTP
     : localStorage.getItem('onomex_print_barcode') !== 'false'
 
   if (isBarcodeEnabled && order.id) {
-    const barcodeFormat = options?.barcodeFormat || (localStorage.getItem('onomex_barcode_format') as any) || 'short'
+    const barcodeFormat = options?.barcodeFormat || (localStorage.getItem('onomex_barcode_format') as 'short' | 'full' | null) || 'short'
     const barcodeValue = barcodeFormat === 'full' 
       ? order.id 
       : (order.id.length > 8 ? order.id.slice(-8).toUpperCase() : order.id.toUpperCase())
@@ -107,7 +107,7 @@ export const printKOT = async (order: Order, printerName: string, options?: KOTP
     { type: 'text', value: '&nbsp;', style: { height: '35px', margin: '20px 0' } }
   )
 
-  const result = await window.ipcRenderer.invoke('print:kot', printerName, printData, { width })
+  const result = await window.ipcRenderer.invoke<{ success: boolean; error?: string }>('print:kot', printerName, printData, { width })
   if (!result.success) {
     throw new Error(result.error || 'Failed to print KOT')
   }

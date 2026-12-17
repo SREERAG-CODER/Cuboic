@@ -12,22 +12,38 @@ const PERMISSIONS_MATRIX = [
   { group: 'Billing', perms: ['billing.view', 'billing.refund', 'billing.void'] }
 ]
 
+interface StaffMember {
+  id: string
+  name: string
+  user_id?: string
+  userId?: string
+  role: string
+  customRoleId?: string | null
+  customRole?: { id: string; name: string } | null
+}
+
+interface CustomRole {
+  id: string
+  name: string
+  permissions: string[]
+}
+
 export default function StaffPermissionsTab() {
   const { user } = useAuth()
   const restaurantId = user?.restaurantId ?? ''
 
   const [activeSubTab, setActiveSubTab] = useState<'staff' | 'roles'>('staff')
-  const [staff, setStaff] = useState<any[]>([])
-  const [roles, setRoles] = useState<any[]>([])
+  const [staff, setStaff] = useState<StaffMember[]>([])
+  const [roles, setRoles] = useState<CustomRole[]>([])
   const [loading, setLoading] = useState(true)
 
   // Modals state
   const [showRoleModal, setShowRoleModal] = useState(false)
-  const [editingRole, setEditingRole] = useState<any | null>(null)
+  const [editingRole, setEditingRole] = useState<CustomRole | null>(null)
   const [roleForm, setRoleForm] = useState({ name: '', permissions: [] as string[] })
 
   const [showStaffModal, setShowStaffModal] = useState(false)
-  const [editingStaff, setEditingStaff] = useState<any | null>(null)
+  const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null)
   const [staffForm, setStaffForm] = useState({ role: 'Staff', customRoleId: '' })
 
   const loadData = async () => {
@@ -40,7 +56,7 @@ export default function StaffPermissionsTab() {
       ])
       setStaff(staffRes.data)
       setRoles(rolesRes.data)
-    } catch (e) {
+    } catch {
       toast.error('Failed to load staff data')
     } finally {
       setLoading(false)
@@ -64,7 +80,7 @@ export default function StaffPermissionsTab() {
       }
       setShowRoleModal(false)
       loadData()
-    } catch (e) {
+    } catch {
       toast.error('Failed to save role')
     }
   }
@@ -75,7 +91,7 @@ export default function StaffPermissionsTab() {
       await apiClient.delete(`/users/roles/${id}`)
       toast.success('Role deleted')
       loadData()
-    } catch (e) {
+    } catch {
       toast.error('Failed to delete role')
     }
   }
@@ -92,6 +108,7 @@ export default function StaffPermissionsTab() {
   // --- Staff Handlers ---
   const handleStaffSave = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!editingStaff) return
     try {
       await apiClient.patch(`/users/${editingStaff.id}`, {
         role: staffForm.role,
@@ -100,7 +117,7 @@ export default function StaffPermissionsTab() {
       toast.success('Staff permissions updated')
       setShowStaffModal(false)
       loadData()
-    } catch (e) {
+    } catch {
       toast.error('Failed to update staff')
     }
   }

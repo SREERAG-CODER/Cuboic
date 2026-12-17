@@ -3,7 +3,22 @@ import * as XLSX from 'xlsx'
 import toast from 'react-hot-toast'
 import { apiClient } from '../api/apiClient'
 import { useAuth } from '../contexts/AuthContext'
+import { getErrorMessage } from '../utils/errors'
 import { HexBadge, PosIcon } from '../components/PosIcons'
+
+interface RawRecipeIngredient {
+  inventoryItemId?: string
+  quantityRequired?: number
+  quantity?: number
+  inventoryItem?: InventoryItem
+}
+
+interface RawRecipe {
+  id: string
+  menuItemId?: string
+  instructions?: string
+  ingredients?: RawRecipeIngredient[]
+}
 
 interface MenuItem {
   id: string
@@ -79,14 +94,14 @@ export default function RecipesPage() {
 
       const map: Record<string, RecipeData> = {}
       if (recRes.status === 'fulfilled' && Array.isArray(recRes.value.data)) {
-        recRes.value.data.forEach((r: any) => {
+        ;(recRes.value.data as RawRecipe[]).forEach((r) => {
           if (r.menuItemId) {
             map[r.menuItemId] = {
               id: r.id,
               menuItemId: r.menuItemId,
               instructions: r.instructions || '',
-              ingredients: (r.ingredients || []).map((ing: any) => ({
-                inventoryItemId: ing.inventoryItemId || ing.inventoryItem?.id,
+              ingredients: (r.ingredients || []).map((ing) => ({
+                inventoryItemId: ing.inventoryItemId || ing.inventoryItem?.id || '',
                 quantityRequired: Number(ing.quantityRequired ?? ing.quantity ?? 0),
                 inventoryItem: ing.inventoryItem,
               })),
@@ -188,8 +203,8 @@ export default function RecipesPage() {
       const rec = res.data
       if (rec) {
         setBomRows(
-          (rec.ingredients || []).map((ing: any) => ({
-            inventoryItemId: ing.inventoryItemId || ing.inventoryItem?.id,
+          ((rec as RawRecipe).ingredients || []).map((ing) => ({
+            inventoryItemId: ing.inventoryItemId || ing.inventoryItem?.id || '',
             quantityRequired: Number(ing.quantityRequired ?? ing.quantity ?? 0),
             inventoryItem: ing.inventoryItem,
           }))
@@ -244,8 +259,8 @@ export default function RecipesPage() {
       toast.success(`Recipe saved for ${editingDish.name}`)
       setEditingDish(null)
       loadData()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to save recipe')
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to save recipe'))
     } finally {
       setSavingBom(false)
     }
@@ -280,8 +295,8 @@ export default function RecipesPage() {
       setNewDishPrice('')
       await loadData()
       if (menuRes.data) openEditor(menuRes.data)
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to create dish')
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to create dish'))
     }
   }
 
@@ -308,7 +323,7 @@ export default function RecipesPage() {
       const buf = await file.arrayBuffer()
       const wb = XLSX.read(buf)
       const ws = wb.Sheets[wb.SheetNames[0]]
-      const rows = XLSX.utils.sheet_to_json<Record<string, any>>(ws)
+      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws)
       const payload = rows.map((r) => ({
         name: r.Dish || r.Name || r.name,
         categoryName: r.Category || r.category || 'General',
@@ -319,8 +334,8 @@ export default function RecipesPage() {
       })
       toast.success(`Imported ${payload.length} menu items`)
       loadData()
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Bulk menu import failed')
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Bulk menu import failed'))
     } finally {
       e.target.value = ''
     }
